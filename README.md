@@ -1,62 +1,93 @@
-# Green Electricity Index Forecasting and Country Clustering
+# Predicting When Countries Go Green
 
-## 1. Overview
+How far along is each country's electricity transition, and when — on its current trajectory —
+will it get there? This project builds a **Green Electricity Index (GEI)** from Our World in Data's
+energy dataset, groups countries by the shape of their transition, and extrapolates each one
+forward to estimate the year it crosses a 75% threshold.
 
-This project analyzes global electricity generation to compute the Green Electricity Index (GEI) for over 190 countries. It forecasts each country's green energy progress using machine learning and clustering techniques, aiming to assess alignment with global sustainability targets.
+```
+GEI = green electricity generation / total electricity generation
+```
 
-## 2. Components
+Green covers solar, wind, hydro, nuclear, biofuel and other renewables; fossil covers coal, oil and
+gas. The analysis runs from 2002 onward, since coverage before then is too sparse to trend.
 
-### Data Processing and Feature Engineering
+## Scope
 
-- **Dataset**: OWID (Our World in Data) Global Energy Dataset
-- **Time Frame**: Data from 2002 onwards (due to sparsity before 2002)
-- **Focus**: Electricity generation only
-- **Energy Categories**:
-  - Green sources: Solar, Wind, Hydro, Nuclear, Biofuel, Other Renewables
-  - Fossil sources: Coal, Oil, Gas
-- **Key Metric**: Green Electricity Index (GEI), calculated as:
+Ten countries, chosen to span the range of transition stages: **Australia, Brazil, Canada, China,
+Germany, India, Japan, Norway, the United Kingdom and the United States.**
 
-  ```
-  GEI = Green Electricity / Total Electricity
-  ```
+## Method
 
-- **Preprocessing Steps**:
-  - Removal of incomplete data entries
-  - Imputation of missing values
-  - Correlation analysis and heatmap-based cleaning
+| Step | What happens |
+|---|---|
+| Preparation | Filter to the ten countries and to 2002 onward, forward- and back-fill missing generation values within each country, then compute GEI per country-year. |
+| Clustering | K-Means over each country's standardised GEI time series, so countries group by the *shape* of their trajectory rather than by their current level. |
+| Forecasting | A linear trend is fitted to each country's GEI history and extended forward to find the year it reaches 0.75. |
 
-### Machine Learning Techniques
+![Green Electricity Index from 2002 onward for the ten countries](docs/images/gei_over_time.png)
 
-#### Random Forest Regression
+## Results
 
-- Applied for short-term GEI prediction
-- Performance:
-  - RMSE: 0.0508
-  - R² Score: 0.9434
-- Not suited for long-term forecasting due to dependency on lag features
+**Three transition profiles.** The clusters separate cleanly by starting level and slope:
 
-#### Linear Regression
+| Cluster | Countries | GEI around 2002 | Trajectory |
+|---|---|---|---|
+| Already green | Brazil, Canada, Norway | ~0.93 | Flat and high |
+| Late transitioning | China, Germany, Japan, UK, US | ~0.45 | Steady climb |
+| Fossil-heavy | Australia, India | ~0.21 | Low, slowly rising |
 
-- Used to predict GEI values for the year 2030
-- Provided interpretable and consistent estimates for cross-country comparison
+![K-Means clustering of countries by the shape of their GEI trajectory](docs/images/country_clusters.png)
 
-#### K-Means Clustering
+**Projected year of crossing GEI 0.75**, from each country's fitted trend:
 
-- Clustered countries based on their GEI trends over time
-- Input: Standardized GEI time series (country-wise)
-- Resulting Clusters:
-  - **Cluster 1**: Late-transitioning countries (e.g., US, China, UK)
-  - **Cluster 2**: Green energy leaders (e.g., Norway, Canada, Brazil)
-  - **Cluster 3**: Slow-transitioning countries (e.g., India, Australia)
+| Country | Projected year |
+|---|---|
+| United Kingdom | 2023 |
+| Germany | 2029 |
+| Australia | 2041 |
+| China | 2042 |
+| United States | 2046 |
 
-## 3. Summary of Analysis
+![Linear GEI projections toward the 0.75 threshold](docs/images/gei_forecast_2030.png)
 
-- **2030 Projections**: Several countries are expected to cross the GEI threshold of 0.75 by 2030 or shortly thereafter.
-- **Clustering Insights**: Country trends vary widely, revealing geopolitical and developmental disparities in green energy transition.
-- **Global Status (2024)**: The global GEI was calculated to be **0.5862**, indicating moderate progress.
+The global GEI across these ten countries in the most recent year of the data came out at
+**0.5862**, subject to the counting issue noted below.
 
-## 4. Future Work
+## Known issues
 
-- Improve GEI computation by introducing weights or alternative sustainability metrics
-- Integrate economic and demographic variables into predictive models
-- Identify actionable policy measures for countries based on cluster membership and trend analysis
+Recorded here because the numbers above depend on them, and each is a contained fix.
+
+- **Green generation is double-counted.** `low_carbon_electricity` is OWID's own total for
+  renewables plus nuclear, and the feature list sums it alongside each of those components. Green
+  generation is therefore counted roughly twice while fossil is counted once, which pushes every
+  GEI value upward. Dropping `low_carbon_electricity` from the list, or using it on its own instead
+  of the components, resolves it.
+- **The forecast extrapolates in both directions.** Canada comes back as 1966, because a line
+  fitted to a country that was already above the threshold crosses it in the past. Brazil, Norway
+  and Japan return no year at all and are reported as "unlikely to turn green by 2050" — but Brazil
+  and Norway are the two greenest countries here. A country already above 0.75 needs to be marked
+  as such before the trend is extended.
+- **A linear trend is a thin model for an S-shaped transition.** Technology adoption tends to be
+  slow, then steep, then saturating; a straight line will be optimistic early and pessimistic late.
+
+## Running it
+
+```bash
+pip install -r requirements.txt
+```
+
+Download `owid-energy-data.csv` from [Our World in Data's energy
+repository](https://github.com/owid/energy-data) and place it beside the notebook, then run
+`notebooks/gei_analysis.ipynb`.
+
+## Next steps
+
+- Weight the index by emissions intensity rather than treating every green source as equivalent.
+- Replace the linear trend with a logistic fit, which matches how adoption curves actually behave.
+- Extend beyond ten countries now that the pipeline is in place.
+- Bring in economic and demographic variables to explain *why* trajectories differ.
+
+## Data
+
+Our World in Data, *Energy dataset*. Licensed under CC BY by OWID; not redistributed here.
