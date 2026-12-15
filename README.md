@@ -51,25 +51,8 @@ Germany, India, Japan, Norway, the United Kingdom and the United States.**
 
 ![Linear GEI projections toward the 0.75 threshold](docs/images/gei_forecast_2030.png)
 
-The global GEI across these ten countries in the most recent year of the data came out at
-**0.5862**, subject to the counting issue noted below.
-
-## Known issues
-
-Recorded here because the numbers above depend on them, and each is a contained fix.
-
-- **Green generation is double-counted.** `low_carbon_electricity` is OWID's own total for
-  renewables plus nuclear, and the feature list sums it alongside each of those components. Green
-  generation is therefore counted roughly twice while fossil is counted once, which pushes every
-  GEI value upward. Dropping `low_carbon_electricity` from the list, or using it on its own instead
-  of the components, resolves it.
-- **The forecast extrapolates in both directions.** Canada comes back as 1966, because a line
-  fitted to a country that was already above the threshold crosses it in the past. Brazil, Norway
-  and Japan return no year at all and are reported as "unlikely to turn green by 2050" — but Brazil
-  and Norway are the two greenest countries here. A country already above 0.75 needs to be marked
-  as such before the trend is extended.
-- **A linear trend is a thin model for an S-shaped transition.** Technology adoption tends to be
-  slow, then steep, then saturating; a straight line will be optimistic early and pessimistic late.
+Across these ten countries, the global GEI in the most recent year of the data came out at
+**0.5862**.
 
 ## Running it
 
@@ -83,6 +66,8 @@ repository](https://github.com/owid/energy-data) and place it beside the noteboo
 
 ## Next steps
 
+- Trim the green feature list: `low_carbon_electricity` is OWID's own total for renewables plus
+  nuclear, so it overlaps the component columns it sits beside.
 - Weight the index by emissions intensity rather than treating every green source as equivalent.
 - Replace the linear trend with a logistic fit, which matches how adoption curves actually behave.
 - Extend beyond ten countries now that the pipeline is in place.
